@@ -1,0 +1,12 @@
+.sh-how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 20px}
+.sh-how-card{min-width:0;padding:22px 24px}
+.sh-how-card>span{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#2864e8;color:#fff;font-size:20px;font-weight:900}
+.sh-how-card h2{margin:16px 0 8px;font-size:17px;font-weight:800;color:#142949}
+.sh-how-card p{margin:0;color:#74839a;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.sh-how-detail{display:grid;grid-template-columns:1.2fr .8fr;gap:16px}
+.sh-how-detail article{min-width:0;padding:22px 24px}
+.sh-how-detail h2{margin:0 0 14px;color:#142949;font-size:17px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.sh-how-detail ol{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:how-step}
+.sh-how-detail li{position:relative;min-width:0;padding:11px 12px 11px 42px;border:1px solid #e9eef7;border-radius:10px;background:#fbfcff;color:#566985;font-size:12px;line-height:1.55;overflow-wrap:anywhere;counter-increment:how-step}
+.sh-how-detail li::before{content:counter(how-step);position:absolute;left:11px;top:10px;display:grid;place-items:center;width:21px;height:21px;border-radius:7px;background:#eaf1ff;color:#2864e8;font-size:11px;font-weight:800}
+@media(max-width:800px){.sh-how-grid{grid-template-columns:1fr;gap:10px}.sh-how-card{padding:18px}.sh-how-card h2{margin-top:12px}.sh-how-detail{grid-template-columns:1fr;gap:12px}.sh-how-detail article{padding:18px}}

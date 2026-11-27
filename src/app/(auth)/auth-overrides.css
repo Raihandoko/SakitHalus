@@ -1,0 +1,3 @@
+@media(max-width:800px){.sh-auth-layout{min-height:calc(100vh - 112px);display:flex;justify-content:center;align-items:center}.sh-auth-promo{display:none}.sh-auth-main{max-width:430px;justify-self:auto}.sh-auth-card{box-shadow:0 16px 42px #1d3a6e11}}
+.sh-auth-forgot.sh-auth-inline-link{display:flex;justify-content:flex-end;margin-top:-5px}
+.sh-auth-back-actions{display:flex;align-items:center;gap:12px}.sh-auth-previous{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid #dce6f8;border-radius:9px;background:#fff;color:#52647e;font-size:11px;font-weight:700;cursor:pointer}.sh-auth-previous:hover{border-color:#b8ccf4;color:#2864e8}
