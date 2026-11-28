@@ -41,6 +41,28 @@ declare global {
 
 const leafletCss = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
 const leafletScript = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+let leafletLoading: Promise<void> | null = null;
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletLoading) return leafletLoading;
+
+  leafletLoading = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${leafletScript}"]`);
+    const script = existing ?? document.createElement("script");
+    script.addEventListener("load", () => window.L ? resolve() : reject(new Error("Leaflet gagal diinisialisasi.")), { once: true });
+    script.addEventListener("error", () => reject(new Error("Leaflet gagal dimuat.")), { once: true });
+    if (!existing) {
+      script.src = leafletScript;
+      script.async = true;
+      document.body.appendChild(script);
+    }
+  }).catch((error: unknown) => {
+    leafletLoading = null;
+    throw error;
+  });
+  return leafletLoading;
+}
 
 function escapePopup(text: string) {
   return text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
@@ -57,6 +79,7 @@ export function NearbyMap({
   const mapRef = useRef<LeafletMap | null>(null);
   const markersRef = useRef<LeafletLayerGroup | null>(null);
   const [ready, setReady] = useState(false);
+  const [mapError, setMapError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,16 +101,9 @@ export function NearbyMap({
       setReady(true);
     };
 
-    if (window.L) initialize();
-    else {
-      const existing = document.querySelector<HTMLScriptElement>(`script[src="${leafletScript}"]`);
-      const script = existing ?? document.createElement("script");
-      script.src = leafletScript;
-      script.async = true;
-      script.onload = initialize;
-      if (!existing) document.body.appendChild(script);
-      else if (window.L) initialize();
-    }
+    void loadLeaflet().then(initialize).catch(() => {
+      if (!cancelled) setMapError(true);
+    });
 
     return () => {
       cancelled = true;
@@ -131,5 +147,5 @@ export function NearbyMap({
     window.setTimeout(() => map.invalidateSize(), 80);
   }, [center, places, ready]);
 
-  return <div className="sh-leaflet-map" ref={elementRef} aria-label="Peta mitra cuci sepatu" role="application"/>;
+  return <div className="sh-leaflet-map" ref={elementRef} aria-label="Peta mitra cuci sepatu" role="application">{mapError && <span className="p-3 text-xs text-slate-600">Peta gagal dimuat. Coba muat ulang halaman.</span>}</div>;
 }

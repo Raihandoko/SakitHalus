@@ -9,6 +9,17 @@ const querySchema = z.object({
   radius: z.coerce.number().int().min(1).max(100).default(5),
 });
 
+type NearbyPartner = {
+  id: string;
+  business_name: string;
+  full_address: string;
+  latitude: number;
+  longitude: number;
+  distance_m: number;
+  average_rating: number | null;
+  review_count: number;
+};
+
 export async function GET(request: NextRequest) {
   const parsed = querySchema.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!parsed.success) {
@@ -29,11 +40,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Pencarian mitra belum dapat dilakukan. Coba lagi." }, { status: 500 });
     }
 
-    const partners = data ?? [];
+    const partners = (data ?? []) as NearbyPartner[];
     const ids = partners.map((partner) => partner.id);
-    let minimumPrices: Record<string, number> = {};
+    const minimumPrices: Record<string, number> = {};
     let partnerDetails: Record<string, { description: string | null; phone: string | null; opening_hours: unknown }> = {};
-    let partnerServices: Record<string, Array<{ name: string; price_per_pair: number }>> = {};
+    const partnerServices: Record<string, Array<{ name: string; price_per_pair: number }>> = {};
 
     if (ids.length > 0) {
       const { data: services, error: servicesError } = await supabase

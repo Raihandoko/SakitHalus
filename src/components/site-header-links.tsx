@@ -5,7 +5,6 @@ import type { UserInfo } from "./site-header";
 
 export function SiteHeaderLinks({ userInfo }: { userInfo: UserInfo | null }) {
   const role = userInfo?.role ?? null;
-  const dashboard = role === "admin" ? "/admin" : role === "partner" ? "/partner" : null;
   return <div className="sh-sub-header-actions">
     {role === "customer" && <Link href="/pesanan-saya">Pesanan Saya</Link>}
     {userInfo && <UserMenuClient userInfo={userInfo} logoutAction={logout} />}

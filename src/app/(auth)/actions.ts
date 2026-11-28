@@ -10,6 +10,13 @@ export type AuthState = { error?: string; success?: string };
 const email = z.string().trim().email("Masukkan email yang valid.").max(254);
 const password = z.string().min(8, "Kata sandi minimal 8 karakter.").max(72);
 
+function safeNextPath(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null;
+  const url = new URL(value, "https://sikathalus.local");
+  if (url.origin !== "https://sikathalus.local" || url.pathname === "/login" || url.pathname === "/register" || url.pathname.startsWith("/auth/")) return null;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 function registrationErrorMessage(code: string | undefined, message: string): string {
   const normalizedCode = code?.toLowerCase() ?? "";
   const normalizedMessage = message.toLowerCase();
@@ -33,34 +40,40 @@ function registrationErrorMessage(code: string | undefined, message: string): st
 }
 
 export async function register(_state: AuthState, formData: FormData): Promise<AuthState> {
+  const nextPath = safeNextPath(formData.get("next")) ?? "/account";
   const parsed = z.object({ name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100), email, password }).safeParse({
     name: formData.get("name"), email: formData.get("email"), password: formData.get("password"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Periksa kembali data kamu." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.name },
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?next=/account`,
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}/auth/callback?${new URLSearchParams({ next: nextPath }).toString()}`,
     },
   });
   if (error) {
     console.error("[auth.register] Supabase signup failed", { code: error.code, message: error.message });
     return { error: registrationErrorMessage(error.code, error.message) };
   }
+  if (data.session) redirect(nextPath);
   return { success: "Akun dibuat. Cek email kamu untuk mengonfirmasi pendaftaran." };
 }
 
 export async function login(_state: AuthState, formData: FormData): Promise<AuthState> {
+  const nextPath = safeNextPath(formData.get("next"));
   const parsed = z.object({ email, password }).safeParse({ email: formData.get("email"), password: formData.get("password") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Periksa kembali data kamu." };
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: "Email atau kata sandi tidak cocok." };
-  redirect("/account");
+  if (nextPath) redirect(nextPath);
+  const { data: profile } = await supabase.from("users").select("role").eq("id", data.user.id).maybeSingle();
+  if (profile?.role === "customer" || profile?.role === "partner" || profile?.role === "admin") redirect(roleHome[profile.role as AppRole]);
+  redirect("/login?error=profile_missing");
 }
 
 export async function requestPasswordReset(_state: AuthState, formData: FormData): Promise<AuthState> {

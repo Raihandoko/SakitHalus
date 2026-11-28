@@ -16,7 +16,6 @@ export async function POST(request: NextRequest) {
   try {
     const serverKey = process.env.MIDTRANS_SERVER_KEY;
     if (!serverKey) return NextResponse.json({ error: "Pembayaran online belum dikonfigurasi. Hubungi admin." }, { status: 503 });
-    if (!serverKey.startsWith("SB-Mid-server-")) return NextResponse.json({ error: "Gunakan Server Key sandbox Midtrans untuk lingkungan ini." }, { status: 503 });
     const supabase = await createClient();
     const { data: order, error: orderError } = await supabase
       .from("product_orders")
@@ -49,8 +48,16 @@ export async function POST(request: NextRequest) {
     const configuredBase = process.env.MIDTRANS_API_BASE_URL || "https://app.sandbox.midtrans.com";
     let apiBase: URL;
     try { apiBase = new URL(configuredBase); } catch { return NextResponse.json({ error: "Alamat API Midtrans tidak valid." }, { status: 500 }); }
-    if (apiBase.protocol !== "https:" || apiBase.hostname !== "app.sandbox.midtrans.com") {
-      return NextResponse.json({ error: "Untuk MVP, pembayaran hanya diizinkan ke Midtrans sandbox." }, { status: 500 });
+    const sandboxOrigin = "https://app.sandbox.midtrans.com";
+    const productionOrigin = "https://app.midtrans.com";
+    const paymentOrigin = apiBase.origin;
+    const isSandbox = paymentOrigin === sandboxOrigin;
+    if (apiBase.protocol !== "https:" || (!isSandbox && paymentOrigin !== productionOrigin)) {
+      return NextResponse.json({ error: "Alamat API harus menggunakan endpoint resmi Midtrans sandbox atau production." }, { status: 500 });
+    }
+    const expectedKeyPrefix = isSandbox ? "SB-Mid-server-" : "Mid-server-";
+    if (!serverKey.startsWith(expectedKeyPrefix)) {
+      return NextResponse.json({ error: isSandbox ? "Server Key tidak cocok dengan endpoint sandbox." : "Server Key tidak cocok dengan endpoint production." }, { status: 503 });
     }
 
     const midtransResponse = await fetch(new URL("/snap/v1/transactions", apiBase), {
@@ -78,7 +85,7 @@ export async function POST(request: NextRequest) {
       console.error("Midtrans Snap creation failed with status", midtransResponse.status);
       return NextResponse.json({ error: "Sesi pembayaran belum dapat dibuat. Coba lagi atau hubungi admin." }, { status: 502 });
     }
-    if (new URL(snap.redirect_url).origin !== "https://app.sandbox.midtrans.com") {
+    if (new URL(snap.redirect_url).origin !== paymentOrigin) {
       return NextResponse.json({ error: "Alamat pembayaran dari Midtrans tidak valid." }, { status: 502 });
     }
 

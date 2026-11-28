@@ -22,7 +22,7 @@ export default async function AccountPage() {
     <div className="sh-sub-crumb"><Link href="/">Beranda</Link> &nbsp;›&nbsp; Pengaturan Akun</div>
     <div className="sh-account-layout">
       <aside className="sh-page-card sh-account-sidebar"><div className="sh-account-user"><span className="sh-account-avatar">{firstName.slice(0,1).toUpperCase()}</span><div><h2>{profile.full_name}</h2><p>Customer SikatHalus</p></div></div>
-        <nav className="sh-account-nav" aria-label="Menu akun"><Link className="active" href="/account">◉<span>Profil Saya</span></Link><Link href="/pesanan-saya">▤<span>Pesanan Saya</span></Link><a href="#favorites">♡<span>Daftar Favorit</span></a><a href="#addresses">⌖<span>Alamat Tersimpan</span></a><a href="#settings">⚙<span>Pengaturan Akun</span></a><a href="#help">? <span>Pusat Bantuan</span></a></nav>
+        <nav className="sh-account-nav" aria-label="Menu akun"><Link className="active" href="/account">◉<span>Profil Saya</span></Link><Link href="/pesanan-saya">▤<span>Pesanan Saya</span></Link></nav>
       </aside>
       <section className="sh-account-main"><div className="sh-page-card sh-account-welcome"><div><span className="sh-sub-pill">AKUN CUSTOMER</span><h1>Halo, {firstName}!</h1><p>Kelola profil, alamat, dan pantau pesananmu dari sini.</p></div><span className="sh-account-sync">● Akun aktif</span></div>
         <div className="sh-account-stats"><div className="sh-page-card sh-account-stat"><small>Total Pesanan Jasa</small><strong>{serviceCount ?? 0}</strong></div><div className="sh-page-card sh-account-stat"><small>Total Pesanan Produk</small><strong>{productCount ?? 0}</strong></div><div className="sh-page-card sh-account-stat"><small>Alamat Tersimpan</small><strong>{addressCount ?? 0}</strong></div></div>

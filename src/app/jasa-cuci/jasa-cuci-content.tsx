@@ -35,7 +35,7 @@ function serviceLabel(service: NonNullable<NearbyPartner["services"]>[number]) {
 
 function isPartnerOpenNow(hours: unknown) {
   if (!hours || typeof hours !== "object" || Array.isArray(hours)) return false;
-  const today = new Intl.DateTimeFormat("id-ID", { weekday: "long" }).format(new Date()).toLowerCase();
+  const today = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Asia/Jakarta" }).format(new Date()).toLowerCase();
   const dayNames: Record<string, string[]> = {
     senin: ["senin", "monday"], selasa: ["selasa", "tuesday"], rabu: ["rabu", "wednesday"],
     kamis: ["kamis", "thursday"], jumat: ["jumat", "friday"], sabtu: ["sabtu", "saturday"], minggu: ["minggu", "sunday"],
@@ -50,23 +50,27 @@ function isPartnerOpenNow(hours: unknown) {
     if (typeof schedule.open === "string" && typeof schedule.close === "string") {
       const [openHour, openMinute] = schedule.open.split(":").map(Number);
       const [closeHour, closeMinute] = schedule.close.split(":").map(Number);
-      const currentMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+      const timeParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      const currentMinutes = Number(timeParts.find((part) => part.type === "hour")?.value) * 60
+        + Number(timeParts.find((part) => part.type === "minute")?.value);
       const openMinutes = openHour * 60 + openMinute;
       const closeMinutes = closeHour * 60 + closeMinute;
-      return Number.isFinite(openMinutes) && Number.isFinite(closeMinutes) && currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+      return Number.isFinite(openMinutes) && Number.isFinite(closeMinutes)
+        && (closeMinutes < openMinutes ? currentMinutes >= openMinutes || currentMinutes <= closeMinutes : currentMinutes >= openMinutes && currentMinutes <= closeMinutes);
     }
     return false;
   }
   if (typeof value !== "string") return false;
   if (/tutup|closed/i.test(value)) return false;
   if (/24\s*jam/i.test(value)) return true;
-  const times = value.match(/(\d{1,2})[:.]({\d{2})\s*[-–]\s*(\d{1,2})[:.]({\d{2})/);
+  const times = value.match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/);
   if (!times) return false;
-  const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const timeParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+  const currentMinutes = Number(timeParts.find((part) => part.type === "hour")?.value) * 60
+    + Number(timeParts.find((part) => part.type === "minute")?.value);
   const openMinutes = Number(times[1]) * 60 + Number(times[2]);
   const closeMinutes = Number(times[3]) * 60 + Number(times[4]);
-  return currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+  return closeMinutes < openMinutes ? currentMinutes >= openMinutes || currentMinutes <= closeMinutes : currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
 }
 
 function locationError(error: GeolocationPositionError) {
@@ -90,12 +94,13 @@ function formatOpeningHours(value: unknown) {
   return rows.length ? rows.join(" · ") : "Jam buka belum dicantumkan; konfirmasi langsung ke toko.";
 }
 
-export default function JasaCuciContent() {
-  const handledInitialSearch = useRef(false);
+export default function JasaCuciContent({ initialSearch }: {
+  initialSearch: { lat: number | null; lng: number | null; location: string | null; radius: number };
+}) {
   const activeLocationLabel = useRef(UNNES_LABEL);
   const detailRef = useRef<HTMLElement | null>(null);
-  const [query, setQuery] = useState(UNNES_LABEL);
-  const [radius, setRadius] = useState(25);
+  const [query, setQuery] = useState(initialSearch.location ?? UNNES_LABEL);
+  const [radius, setRadius] = useState(initialSearch.radius);
   const [minimumRating, setMinimumRating] = useState(0);
   const [serviceFilter, setServiceFilter] = useState("");
   const [openOnly, setOpenOnly] = useState(false);
@@ -178,33 +183,19 @@ export default function JasaCuciContent() {
   };
 
   useEffect(() => {
-    if (handledInitialSearch.current) return;
-    handledInitialSearch.current = true;
-    const params = new URLSearchParams(window.location.search);
-    const lat = Number(params.get("lat"));
-    const lng = Number(params.get("lng"));
-    const radiusParam = Number(params.get("radius"));
-    if (params.has("lat") && params.has("lng") && Number.isFinite(lat) && Number.isFinite(lng)) {
-      const nextRadius = Number.isInteger(radiusParam) && radiusParam >= 1 && radiusParam <= 100 ? radiusParam : 25;
-      setRadius(nextRadius);
-      void searchNearby(lat, lng, nextRadius);
-      return;
-    }
-    const location = params.get("lokasi");
-    if (location) {
-      setQuery(location);
-      void findPlaces(location);
-      return;
-    }
-    setRadius(25);
-    void searchNearby(UNNES_CENTER.lat, UNNES_CENTER.lng, 25, UNNES_LABEL);
-  }, [findPlaces, searchNearby]);
-
-  useEffect(() => {
-    if (coordinates) void searchNearby(coordinates.lat, coordinates.lng, radius, activeLocationLabel.current);
-    // Radius changes after the location has already been found.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [radius]);
+    const timer = window.setTimeout(() => {
+      if (initialSearch.lat !== null && initialSearch.lng !== null) {
+        void searchNearby(initialSearch.lat, initialSearch.lng, initialSearch.radius);
+        return;
+      }
+      if (initialSearch.location) {
+        void findPlaces(initialSearch.location);
+        return;
+      }
+      void searchNearby(UNNES_CENTER.lat, UNNES_CENTER.lng, 25, UNNES_LABEL);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [findPlaces, initialSearch.lat, initialSearch.lng, initialSearch.location, initialSearch.radius, searchNearby]);
 
   useEffect(() => {
     if (selectedPartner) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -234,7 +225,7 @@ export default function JasaCuciContent() {
     {places.length > 0 && <div style={{ display: "grid", gap: 8, margin: "0 0 16px", maxWidth: 760 }}>{places.map((place) => <button key={`${place.lat}-${place.lng}`} type="button" onClick={() => { setPlaces([]); void searchNearby(place.lat, place.lng, radius, place.name); }} style={{ textAlign: "left", padding: "12px 14px", border: "1px solid #dce6f7", borderRadius: 10, color: "#28466f", background: "white", cursor: "pointer", fontSize: 12 }}>{place.name}</button>)}</div>}
     <div className="sh-service-layout">
       <aside className="sh-page-card sh-filter-card"><h2>Filter Pencarian <button type="button" onClick={() => { setMinimumRating(0); setServiceFilter(""); setOpenOnly(false); setSortBy("distance"); }} className="sh-filter-reset">Reset</button></h2>
-        <div className="sh-filter-group"><h3>Radius Jarak</h3><div className="sh-range-row"><span>1 km</span><b>Hingga {radius} km</b></div><input className="sh-range" type="range" min="1" max="35" value={radius} onChange={(event) => setRadius(Number(event.target.value))} aria-label="Radius pencarian dalam kilometer"/></div>
+        <div className="sh-filter-group"><h3>Radius Jarak</h3><div className="sh-range-row"><span>1 km</span><b>Hingga {radius} km</b></div><input className="sh-range" type="range" min="1" max="35" value={radius} onChange={(event) => { const nextRadius = Number(event.target.value); setRadius(nextRadius); if (coordinates) void searchNearby(coordinates.lat, coordinates.lng, nextRadius, activeLocationLabel.current); }} aria-label="Radius pencarian dalam kilometer"/></div>
         <div className="sh-filter-group"><h3>Rating Minimum</h3>{[4.5, 4, 3].map((rating) => <label key={rating}><input type="radio" name="rating" checked={minimumRating === rating} onChange={() => setMinimumRating(rating)}/> ★ {rating} ke atas</label>)}</div>
         <div className="sh-filter-group"><h3>Layanan</h3><select className="sh-sort-select sh-filter-service" value={serviceFilter} onChange={(event) => setServiceFilter(event.target.value)}><option value="">Semua layanan</option>{availableServices.map((service) => <option key={service} value={service}>{service}</option>)}</select></div>
         <div className="sh-filter-group"><h3>Ketersediaan</h3><label><input type="checkbox" checked={openOnly} onChange={(event) => setOpenOnly(event.target.checked)}/> Buka sekarang</label></div>
