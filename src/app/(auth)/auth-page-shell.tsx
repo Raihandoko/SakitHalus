@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./auth.css";
 import "./auth-overrides.css";
 import { BackButton } from "@/components/back-button";
+import { ShoeMark } from "@/components/shoe-mark";
 
 export function AuthPageShell({ eyebrow, title, description, children, footer }: {
   eyebrow: string;
@@ -13,7 +14,7 @@ export function AuthPageShell({ eyebrow, title, description, children, footer }:
 }) {
   return <main className="sh-auth-page">
     <header className="sh-auth-topbar">
-      <Link href="/" className="sh-auth-brand"><span className="sh-auth-mark">✦</span><span>Sikat<span>Halus</span><i>.</i></span></Link>
+      <Link href="/" className="sh-auth-brand"><span className="sh-auth-mark"><ShoeMark size={19}/></span><span>Sikat<span>Halus</span><i>.</i></span></Link>
       <div className="sh-auth-back-actions"><BackButton className="sh-auth-previous"/><Link href="/" className="sh-auth-back">Kembali ke beranda <span>→</span></Link></div>
     </header>
     <div className="sh-auth-layout">

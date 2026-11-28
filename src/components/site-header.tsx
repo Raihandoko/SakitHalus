@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeaderLinks } from "./site-header-links";
 import type { AppRole } from "@/lib/auth/roles";
 import { BackButton } from "./back-button";
+import { ShoeMark } from "./shoe-mark";
 
 export type UserInfo = { email: string; fullName: string; role: AppRole };
 
@@ -23,7 +24,7 @@ export async function SiteHeader({ active = "", showBack = true }: { active?: st
   return <>
     <header className="sh-sub-header">
       <div className="sh-sub-header-inner">
-        <Link href="/" className="sh-sub-brand"><span>✦</span> Sikat<span>Halus</span><i>.</i></Link>
+        <Link href="/" className="sh-sub-brand"><span><ShoeMark size={17}/></span> Sikat<span>Halus</span><i>.</i></Link>
         <nav aria-label="Navigasi utama">{links.map((link) => <Link key={link.href} className={active === link.href ? "active" : ""} href={link.href}>{link.label}</Link>)}</nav>
         <SiteHeaderLinks userInfo={userInfo} />
       </div>
@@ -34,5 +35,5 @@ export async function SiteHeader({ active = "", showBack = true }: { active?: st
 }
 
 export function SiteFooter() {
-  return <footer className="sh-sub-footer"><div><Link href="/" className="sh-sub-brand"><span>✦</span> Sikat<span>Halus</span><i>.</i></Link><small>Rawat sepatu lebih mudah.</small></div><p>© 2026 SikatHalus · Perawatan sepatu untuk semua langkah.</p></footer>;
+  return <footer className="sh-sub-footer"><div><Link href="/" className="sh-sub-brand"><span><ShoeMark size={15}/></span> Sikat<span>Halus</span><i>.</i></Link><small>Rawat sepatu lebih mudah.</small></div><p>© 2026 SikatHalus · Perawatan sepatu untuk semua langkah.</p></footer>;
 }

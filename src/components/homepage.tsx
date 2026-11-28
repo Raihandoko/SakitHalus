@@ -7,6 +7,7 @@ import { UserMenuClient } from "./user-menu-client";
 import { roleHome } from "@/lib/auth/roles";
 import type { UserInfo } from "./site-header";
 import { logout } from "@/app/(auth)/actions";
+import { ShoeMark } from "./shoe-mark";
 
 type IconName = "pin" | "search" | "arrow" | "star" | "check" | "spark" | "bag" | "shoe" | "clock" | "shield" | "chevron" | "map" | "heart";
 
@@ -32,7 +33,7 @@ function Icon({ name, size = 18, className = "" }: { name: IconName; size?: numb
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return <Link className={`sh-brand${compact ? " sh-brand-compact" : ""}`} href="/" aria-label="SikatHalus beranda">
-    <span className="sh-brand-mark"><Icon name="shoe" size={20} /></span>
+    <span className="sh-brand-mark"><ShoeMark size={20} /></span>
     <span>Sikat<span>Halus</span><i>.</i></span>
   </Link>;
 }
