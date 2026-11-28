@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { updateCustomerProfile, type ProfileFormState } from "./actions";
+import { updateAccountProfile, type ProfileFormState } from "./actions";
 
 const inputClass = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
@@ -11,7 +11,7 @@ export function ProfileForm({ fullName, phone, email, emailConfirmed }: {
   email: string;
   emailConfirmed: boolean;
 }) {
-  const [state, formAction, pending] = useActionState<ProfileFormState, FormData>(updateCustomerProfile, {});
+  const [state, formAction, pending] = useActionState<ProfileFormState, FormData>(updateAccountProfile, {});
 
   return <section className="sh-page-card sh-profile-card">
     <div className="sh-profile-head">

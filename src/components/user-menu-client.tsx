@@ -89,7 +89,7 @@ export function UserMenuClient({
               </Link>
             )}
             <Link
-              href={roleHome[userInfo.role]}
+              href={userInfo.role === "partner" ? roleHome.partner : "/account"}
               className="sh-dropdown-link"
               onClick={() => setOpen(false)}
             >

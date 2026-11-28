@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireRole } from "@/lib/auth/require-role";
+import { requireAuthenticated } from "@/lib/auth/require-authenticated";
 import { createClient } from "@/lib/supabase/server";
 
 export type ProfileFormState = { error?: string; success?: string };
@@ -13,8 +13,8 @@ const profileSchema = z.object({
     .refine((value) => value === null || value.length >= 6, "Nomor telepon minimal 6 karakter."),
 });
 
-export async function updateCustomerProfile(_state: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
-  const { user } = await requireRole("customer");
+export async function updateAccountProfile(_state: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
+  const user = await requireAuthenticated("/account");
   const parsed = profileSchema.safeParse({
     full_name: formData.get("full_name"),
     phone: formData.get("phone"),
